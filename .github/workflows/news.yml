@@ -1,7 +1,3 @@
-.github/workflows/news.yml
-
-
-
 name: SELFAURA News
 
 on:
