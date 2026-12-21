@@ -1,0 +1,194 @@
+.github/workflows/news.yml
+
+
+
+name: SELFAURA News
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "15 3,9,15,21 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: selfaura-news
+  cancel-in-progress: true
+
+jobs:
+  update-news:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Collect news
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import re
+          import html
+          import urllib.request
+          import urllib.parse
+          import xml.etree.ElementTree as ET
+          import email.utils
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          sources = [
+              {
+                  "name": "Хабр",
+                  "category": "IT",
+                  "url": "https://habr.com/ru/rss/news/"
+              },
+              {
+                  "name": "Хабр — ИИ",
+                  "category": "ИИ",
+                  "url": "https://habr.com/ru/rss/hubs/artificial_intelligence/articles/"
+              },
+              {
+                  "name": "РБК",
+                  "category": "Россия",
+                  "url": "https://rssexport.rbc.ru/rbcnews/news/30/full.rss"
+              },
+              {
+                  "name": "Банк России",
+                  "category": "Экономика",
+                  "url": "https://www.cbr.ru/rss/RssPress"
+              },
+              {
+                  "name": "CoinDesk",
+                  "category": "Криптовалюты",
+                  "url": "https://www.coindesk.com/arc/outboundfeeds/rss/"
+              },
+              {
+                  "name": "MIT News",
+                  "category": "Наука",
+                  "url": "https://news.mit.edu/rss/feed"
+              }
+          ]
+
+          results = []
+          seen = set()
+          now = datetime.now(timezone.utc)
+
+          def clean(value):
+              value = html.unescape(value or "")
+              value = re.sub(r"<[^>]*>", "", value)
+              return " ".join(value.split()).strip()
+
+          def valid_url(url):
+              parsed = urllib.parse.urlparse(url)
+              return parsed.scheme == "https" and bool(parsed.hostname)
+
+          for source in sources:
+              try:
+                  request = urllib.request.Request(
+                      source["url"],
+                      headers={
+                          "User-Agent": "SELFAURA RSS Reader/1.0"
+                      }
+                  )
+
+                  with urllib.request.urlopen(
+                      request,
+                      timeout=20
+                  ) as response:
+                      content = response.read(4_000_000)
+
+                  root = ET.fromstring(content)
+                  count = 0
+
+                  for item in root.findall(".//item"):
+                      title = clean(item.findtext("title"))
+                      link = clean(item.findtext("link"))
+                      date = clean(item.findtext("pubDate"))
+
+                      if not title or not valid_url(link):
+                          continue
+
+                      if link in seen:
+                          continue
+
+                      try:
+                          published = email.utils.parsedate_to_datetime(date)
+
+                          if published.tzinfo is None:
+                              published = published.replace(
+                                  tzinfo=timezone.utc
+                              )
+
+                          published = published.astimezone(timezone.utc)
+
+                          age = (now - published).total_seconds()
+
+                          if age > 7 * 86400 or age < -3600:
+                              continue
+
+                      except Exception:
+                          continue
+
+                      seen.add(link)
+
+                      results.append({
+                          "title": title[:350],
+                          "url": link,
+                          "source": source["name"],
+                          "category": source["category"],
+                          "date": published.strftime("%d.%m.%Y %H:%M UTC"),
+                          "timestamp": int(published.timestamp())
+                      })
+
+                      count += 1
+
+                      if count >= 10:
+                          break
+
+                  print(source["name"], ":", count)
+
+              except Exception as error:
+                  print(source["name"], "error:", str(error))
+
+          results.sort(
+              key=lambda x: x["timestamp"],
+              reverse=True
+          )
+
+          if not results:
+              raise SystemExit(
+                  "No valid news. Previous file preserved."
+              )
+
+          Path("news.json").write_text(
+              json.dumps(
+                  results,
+                  ensure_ascii=False,
+                  indent=2
+              ),
+              encoding="utf-8"
+          )
+
+          print("Saved news:", len(results))
+          PY
+
+      - name: Save updated news
+        run: |
+          git config user.name "SELFAURA News Bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add news.json
+
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Update SELFAURA news"
+            git push
+          fi
