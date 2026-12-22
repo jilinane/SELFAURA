@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'logo.jpg.b64'
       - 'news.json'
       - 'library/**'
       - 'app/**'
@@ -37,7 +38,9 @@ jobs:
       - name: Prepare offline website assets
         shell: bash
         run: |
-          mkdir -p app/src/main/assets/site
+          mkdir -p app/src/main/assets/site app/src/main/res/drawable-nodpi
+          base64 -d logo.jpg.b64 > app/src/main/assets/site/logo.jpg
+          base64 -d logo.jpg.b64 > app/src/main/res/drawable-nodpi/ic_launcher.jpg
           cp index.html app/src/main/assets/site/index.html
           if [ -s news.json ]; then cp news.json app/src/main/assets/site/news.json; else printf '[]\n' > app/src/main/assets/site/news.json; fi
           if [ -d library ]; then cp -R library app/src/main/assets/site/; fi
@@ -64,6 +67,8 @@ jobs:
           test -s "$APK"
           test "$(stat -c%s "$APK")" -gt 100000
           unzip -l "$APK" | grep -q 'assets/site/index.html'
+          unzip -l "$APK" | grep -q 'assets/site/logo.jpg'
+          unzip -l "$APK" | grep -q 'res/drawable-nodpi/ic_launcher.jpg'
           unzip -l "$APK" | grep -q 'assets/site/news.json'
           unzip -l "$APK" | grep -q 'assets/site/library/catalog.json'
           cp "$APK" SELFAURA.apk
