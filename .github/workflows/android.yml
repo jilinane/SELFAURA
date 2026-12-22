@@ -106,26 +106,23 @@ jobs:
 
           KEEP_ID="$(gh api "/repos/$REPO/releases/tags/$TAG" --jq '.id')"
 
-          gh api --paginate "/repos/$REPO/releases?per_page=100" --jq '.[] | [.id,.tag_name] | @tsv' |
-          while IFS=$'\t' read -r release_id release_tag; do
-            [ -n "$release_id" ] || continue
-            if [ "$release_id" != "$KEEP_ID" ]; then
-              gh api -X DELETE "/repos/$REPO/releases/$release_id"
+          # Avoid the releases collection endpoint: GitHub App tokens may
+          # allow release-by-tag access while denying collection listing.
+          for version in $(seq 1 "$GITHUB_RUN_NUMBER"); do
+            old_tag="android-v1.0.$version"
+            [ "$old_tag" = "$TAG" ] && continue
+            old_id="$(gh api "/repos/$REPO/releases/tags/$old_tag" --jq '.id' 2>/dev/null || true)"
+            if [ -n "$old_id" ]; then
+              gh api -X DELETE "/repos/$REPO/releases/$old_id" || true
             fi
-          done
-
-          gh api --paginate "/repos/$REPO/git/matching-refs/tags/" --jq '.[].ref' |
-          while read -r ref; do
-            [ "$ref" = "refs/tags/$TAG" ] && continue
-            short_ref="${ref#refs/tags/}"
-            gh api -X DELETE "/repos/$REPO/git/refs/tags/$short_ref" || true
+            gh api -X DELETE "/repos/$REPO/git/refs/tags/$old_tag" || true
           done
 
           for branch in "backup/pre-cleanup-2026-12-22" "rebuild/clean-base"; do
             gh api -X DELETE "/repos/$REPO/git/refs/heads/$branch" || true
           done
 
-          gh api --paginate "/repos/$REPO/deployments?per_page=100" --jq '.[] | [.id,.environment] | @tsv' |
+          (gh api --paginate "/repos/$REPO/deployments?per_page=100" --jq '.[] | [.id,.environment] | @tsv' || true) |
           awk -F '\t' '!seen[$2]++ {print $1}' > /tmp/keep-deployments.txt
           gh api --paginate "/repos/$REPO/deployments?per_page=100" --jq '.[] | [.id,.environment] | @tsv' |
           while IFS=$'\t' read -r deployment_id environment; do
