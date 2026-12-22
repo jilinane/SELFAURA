@@ -3401,12 +3401,15 @@ async function start(){
   loadCatalog();
 
  }catch(e){
-  console.error(e);
+  console.error("SELFAURA startup:",e);
   $("#app").innerHTML=`
   <section class="card stack">
   <h2>Не удалось открыть приложение</h2>
-  <p>${esc(e.message)}</p>
-  <p class="muted">Проверь разрешение браузера на хранение данных.</p>
+  <p>${esc(e&&e.message?e.message:String(e))}</p>
+  <p class="muted">Проверь доступность локального хранилища. Техническая ошибка показана ниже.</p>
+  <details><summary>Подробности ошибки</summary>
+   <pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px">${esc(e&&e.stack?e.stack:String(e))}</pre>
+  </details>
   <button class="primary" onclick="location.reload()">Повторить</button>
   </section>`;
  }
