@@ -1,7 +1,7 @@
 {
   "version": 1,
   "updated_at": "2026-12-22",
-  "description": "SELFAURA knowledge catalog. Versioned static JSON in GitHub; served by Pages and bundled into Android. No paid object storage.",
+  "description": "Offline SELFAURA learning catalog. Full book text is bundled in index.html and the Android APK.",
   "entries": [
     {
       "id": "finance",
@@ -45,6 +45,96 @@
         "источники",
         "логика",
         "медиаграмотность"
+      ],
+      "source": "SELFAURA",
+      "license": "Original SELFAURA material"
+    },
+    {
+      "id": "learning",
+      "title": "Как учиться эффективно",
+      "category": "Обучение",
+      "summary": "Обучение, запоминание, интервальное повторение, практика и обратная связь.",
+      "tags": [
+        "обучение",
+        "память",
+        "повторение",
+        "практика",
+        "концентрация"
+      ],
+      "source": "SELFAURA",
+      "license": "Original SELFAURA material"
+    },
+    {
+      "id": "communication",
+      "title": "Общение и уверенный диалог",
+      "category": "Общение",
+      "summary": "Активное слушание, ясные просьбы, разногласия, личные границы и сложные разговоры.",
+      "tags": [
+        "общение",
+        "диалог",
+        "слушание",
+        "границы",
+        "конфликты"
+      ],
+      "source": "SELFAURA",
+      "license": "Original SELFAURA material"
+    },
+    {
+      "id": "emotions",
+      "title": "Эмоциональная устойчивость",
+      "category": "Психология",
+      "summary": "Распознавание эмоций, пауза перед реакцией, восстановление и обращение за поддержкой.",
+      "tags": [
+        "эмоции",
+        "стресс",
+        "устойчивость",
+        "саморегуляция",
+        "поддержка"
+      ],
+      "source": "SELFAURA",
+      "license": "Original SELFAURA material"
+    },
+    {
+      "id": "time",
+      "title": "Время, внимание и приоритеты",
+      "category": "Саморазвитие",
+      "summary": "Планирование недели, приоритеты, защита внимания и реалистичная система дел.",
+      "tags": [
+        "время",
+        "планирование",
+        "приоритеты",
+        "внимание",
+        "продуктивность"
+      ],
+      "source": "SELFAURA",
+      "license": "Original SELFAURA material"
+    },
+    {
+      "id": "digital",
+      "title": "Цифровая грамотность и безопасность",
+      "category": "Цифровая грамотность",
+      "summary": "Проверка информации, защита аккаунтов, фишинг, приватность и резервные копии.",
+      "tags": [
+        "цифровая грамотность",
+        "безопасность",
+        "пароли",
+        "фишинг",
+        "приватность"
+      ],
+      "source": "SELFAURA",
+      "license": "Original SELFAURA material"
+    },
+    {
+      "id": "wellbeing",
+      "title": "Сон, движение и повседневное здоровье",
+      "category": "Здоровье",
+      "summary": "Основы режима сна, повседневной активности, сбалансированного питания и заботы о себе.",
+      "tags": [
+        "сон",
+        "движение",
+        "здоровье",
+        "питание",
+        "восстановление"
       ],
       "source": "SELFAURA",
       "license": "Original SELFAURA material"
