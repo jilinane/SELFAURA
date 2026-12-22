@@ -35,7 +35,7 @@ test('all ten visual themes are selectable and persist', async ({ page }) => {
 
 test('official logo is displayed and the English course is absent from the daily plan', async ({ page }) => {
   await page.goto('./', { waitUntil: 'networkidle' });
-  const logo = page.locator('img.logo').first();
+  const logo = page.locator('img.logo:visible').first();
   await expect(logo).toBeVisible();
   await expect(logo).toHaveAttribute('src', 'logo.jpg');
   await expect(page.getByRole('heading', { name: 'Английский язык' })).toHaveCount(0);
