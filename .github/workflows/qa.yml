@@ -5,12 +5,13 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'logo.jpg.b64'
       - 'tests/**'
       - 'package.json'
       - 'playwright.config.js'
       - '.github/workflows/qa.yml'
   workflow_run:
-    workflows: ["pages build and deployment"]
+    workflows: ["Deploy SELFAURA"]
     types: [completed]
   workflow_dispatch:
 
