@@ -1215,12 +1215,59 @@ let toastTimer;
 let lastReadTimer;
 let wallpaperURL="";
 const diagnostics=[];
-function diagnostic(type,message,details=""){
- diagnostics.push({time:new Date().toISOString(),type:String(type),message:String(message).slice(0,1200),details:String(details).slice(0,2400)});
- if(diagnostics.length>100)diagnostics.shift();
+const DIAG_KEY="SELFAURA_DIAGNOSTICS_V1";
+let pendingInteraction=null;
+let lastHeartbeat=Date.now();
+let recoveredHang=null;
+function persistDiagnostics(){
+ try{
+  const data=JSON.parse(localStorage.getItem(DIAG_KEY)||"{}");
+  data.events=diagnostics.slice(-80);
+  data.pending=pendingInteraction;
+  data.savedAt=Date.now();
+  localStorage.setItem(DIAG_KEY,JSON.stringify(data));
+ }catch(_){}
 }
+function diagnostic(type,message,details=""){
+ const item={time:new Date().toISOString(),type:String(type),message:String(message).slice(0,1200),details:String(details).slice(0,2400)};
+ diagnostics.push(item);
+ if(diagnostics.length>100)diagnostics.shift();
+ persistDiagnostics();
+}
+function setPendingInteraction(label){
+ pendingInteraction={label:String(label||"Нажатие"),at:Date.now(),page};
+ persistDiagnostics();
+}
+function clearPendingInteraction(){
+ pendingInteraction=null;
+ persistDiagnostics();
+}
+try{
+ const prior=JSON.parse(localStorage.getItem(DIAG_KEY)||"{}");
+ if(Array.isArray(prior.events))diagnostics.push(...prior.events.slice(-80));
+ if(prior.pending&&Date.now()-prior.pending.at>7000){
+  recoveredHang={...prior.pending,detectedAt:Date.now(),delayMs:Date.now()-prior.pending.at};
+  diagnostics.push({time:new Date().toISOString(),type:"possible_unresponsive_action",message:"Предыдущее действие не подтвердило завершение до закрытия или перезапуска приложения.",details:JSON.stringify(recoveredHang)});
+  localStorage.setItem(DIAG_KEY,JSON.stringify({events:diagnostics.slice(-80),pending:null,savedAt:Date.now()}));
+ }
+}catch(_){}
 window.addEventListener("error",e=>diagnostic("error",e.message,e.filename+":"+e.lineno+":"+e.colno));
 window.addEventListener("unhandledrejection",e=>diagnostic("unhandledrejection",e.reason?.message||e.reason,e.reason?.stack||""));
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="hidden"){lastHeartbeat=Date.now();persistDiagnostics();return;}
+ const gap=Date.now()-lastHeartbeat;
+ if(gap>8000&&pendingInteraction){
+  diagnostic("possible_ui_freeze","После нажатия интерфейс не подавал признаков активности.",pendingInteraction.label+"; пауза "+Math.round(gap/1000)+" сек.");
+ }
+ lastHeartbeat=Date.now();
+});
+setInterval(()=>{
+ const now=Date.now();
+ if(now-lastHeartbeat>8000&&pendingInteraction){
+  diagnostic("possible_ui_freeze","Обнаружена длительная пауза обработки интерфейса.",pendingInteraction.label+"; пауза "+Math.round((now-lastHeartbeat)/1000)+" сек.");
+ }
+ lastHeartbeat=now;
+},3000);
 
 function exportDiagnostics(){
  const report={
@@ -1231,7 +1278,10 @@ function exportDiagnostics(){
   page,
   session:session?{type:session.type,title:session.title,index:session.index,steps:session.steps?.length,paused:session.paused,remaining:session.remaining}:null,
   storage:{indexedDB:!!window.indexedDB,localStorage:!!window.localStorage},
-  recentErrors:diagnostics
+  recentErrors:diagnostics,
+  recoveredHang,
+  pendingInteraction,
+  persistentJournal:(()=>{try{return JSON.parse(localStorage.getItem(DIAG_KEY)||"{}")}catch(_){return {}}})()
  };
  download(JSON.stringify(report,null,2),"SELFAURA-diagnostic-report.json");
  toast("Технический отчёт сохранён. Его можно отправить для проверки.");
@@ -1306,10 +1356,16 @@ function change(fn,redraw=true,extra={}){
 }
 
 async function safe(fn){
- try{await fn()}
- catch(e){
+ const started=Date.now();
+ try{
+  await fn();
+  if(pendingInteraction)clearPendingInteraction();
+ }catch(e){
+  diagnostic("action_error",e?.message||e,e?.stack||"");
   console.error(e);
   toast(e.message||"Ошибка выполнения");
+ }finally{
+  if(Date.now()-started>7000)diagnostic("slow_action","Действие выполнялось дольше обычного.",Math.round((Date.now()-started)/1000)+" сек.");
  }
 }
 
@@ -1395,6 +1451,7 @@ function go(dest,id=""){
 
  page=dest;
  currentId=id;
+ if(pendingInteraction)clearPendingInteraction();
  filter="Все";
  test=null;
  render();
@@ -2865,6 +2922,13 @@ async function importBooks(files){
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");
  if(!b)return;
+ const label=(b.innerText||b.getAttribute("aria-label")||b.dataset.act||b.dataset.go||"Кнопка").trim().replace(/\\s+/g," ").slice(0,120);
+ setPendingInteraction(label);
+},true);
+
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");
+ if(!b)return;
 
  if(b.dataset.go){
   go(b.dataset.go,b.dataset.id||"");
@@ -3278,6 +3342,11 @@ document.addEventListener("click",e=>{
     exportDiagnostics();
     break;
 
+   case "dismiss-diagnostic":
+    recoveredHang=null;
+    b.closest("section")?.remove();
+    break;
+
    case "import":
     $("#backup").click();
     break;
@@ -3421,6 +3490,14 @@ async function start(){
   if(wall)setWallpaper(wall);
 
   render();
+  if(recoveredHang){
+   diagnostic("recovered_after_unresponsive_action","Приложение обнаружило незавершённое действие после предыдущего запуска.",recoveredHang.label);
+   const notice=document.createElement("section");
+   notice.className="card stack";
+   notice.style.border="1px solid var(--accent)";
+   notice.innerHTML='<strong>В прошлый раз приложение могло перестать отвечать.</strong><p class="muted">Мы сохранили журнал действий автоматически. Можно выгрузить отчёт и отправить его для диагностики.</p><button class="primary" data-act="diagnostics">Скачать отчёт об ошибке</button><button type="button" data-act="dismiss-diagnostic">Позже</button>';
+   $("#app").prepend(notice);
+  }
   loadNews();
   loadCatalog();
 
