@@ -138,6 +138,21 @@
       ],
       "source": "SELFAURA",
       "license": "Original SELFAURA material"
+    },
+    {
+      "id": "decisions",
+      "title": "Принятие решений и решение проблем",
+      "category": "Мышление",
+      "summary": "Формулировка проблемы, поиск вариантов, оценка рисков, выполнение и пересмотр решений.",
+      "tags": [
+        "решения",
+        "проблемы",
+        "анализ",
+        "риски",
+        "планирование"
+      ],
+      "source": "SELFAURA",
+      "license": "Original SELFAURA material"
     }
   ]
 }
