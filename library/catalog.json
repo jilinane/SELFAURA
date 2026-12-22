@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-22",
+  "description": "SELFAURA knowledge catalog. Versioned static JSON in GitHub; served by Pages and bundled into Android. No paid object storage.",
+  "entries": [
+    {
+      "id": "finance",
+      "title": "Личные финансы с нуля",
+      "category": "Финансы",
+      "summary": "Личный бюджет, финансовый резерв, кредиты, инфляция и планирование целей.",
+      "tags": [
+        "бюджет",
+        "накопления",
+        "резерв",
+        "кредиты",
+        "инфляция",
+        "финансовый план"
+      ],
+      "source": "SELFAURA",
+      "license": "Original SELFAURA material"
+    },
+    {
+      "id": "habits",
+      "title": "Система маленьких шагов",
+      "category": "Саморазвитие",
+      "summary": "Формирование привычек, минимальные действия, связь поведения с обстоятельствами и возвращение после пропусков.",
+      "tags": [
+        "привычки",
+        "саморазвитие",
+        "планирование",
+        "мотивация",
+        "дисциплина"
+      ],
+      "source": "SELFAURA",
+      "license": "Original SELFAURA material"
+    },
+    {
+      "id": "thinking",
+      "title": "Критическое мышление в повседневной жизни",
+      "category": "Мышление",
+      "summary": "Проверка утверждений, оценка источников, отделение фактов от интерпретаций и снижение ошибок рассуждения.",
+      "tags": [
+        "критическое мышление",
+        "факты",
+        "источники",
+        "логика",
+        "медиаграмотность"
+      ],
+      "source": "SELFAURA",
+      "license": "Original SELFAURA material"
+    }
+  ]
+}

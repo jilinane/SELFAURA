@@ -1,10 +1,6 @@
 name: Deploy SELFAURA
 
 on:
-  push:
-    branches:
-      - main
-
   workflow_run:
     workflows:
       - SELFAURA News
@@ -43,11 +39,28 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
+      - name: Validate application JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path('index.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script(?:\s[^>]*)?>([\s\S]*?)</script>', html)
+          if not scripts:
+              raise SystemExit('No application script found')
+          Path('/tmp/selfaura-check.js').write_text(scripts[-1], encoding='utf-8')
+          PY
+          node --check /tmp/selfaura-check.js
+
       - name: Prepare website
         run: |
           mkdir -p public
 
           cp index.html public/
+
+          if [ -d library ]; then
+            cp -R library public/
+          fi
 
           if [ -f news.json ]; then
             cp news.json public/
@@ -66,4 +79,6 @@ jobs:
 
       - name: Publish website
         id: deployment
+        run: sleep 8
+      - name: Deploy Pages artifact
         uses: actions/deploy-pages@v4
