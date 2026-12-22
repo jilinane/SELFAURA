@@ -6,6 +6,9 @@ def ciVersionName = System.getenv("ANDROID_VERSION_NAME") ?: "1.0.0"
 android {
     namespace 'com.selfaura.app'
     compileSdk 35
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
     defaultConfig {
         applicationId 'com.selfaura.app'
         minSdk 23
@@ -13,10 +16,6 @@ android {
         versionCode ciVersionCode.toInteger()
         versionName ciVersionName
     }
-}
-
-testOptions {
-    unitTests.includeAndroidResources = true
 }
 
 dependencies {
