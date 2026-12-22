@@ -55,13 +55,13 @@ body[data-theme="sand"]{
  --blue:#416b91;
  --red:#a63838;
 }
-body[data-theme="amoled"]{
- --bg:#000;
- --surface:#101112;
- --surface2:#1b1d1f;
- --line:#ffffff18;
- --accent:#a0dbb7;
-}
+body[data-theme="amoled"]{--bg:#000;--surface:#101112;--surface2:#1b1d1f;--line:#ffffff18;--accent:#a0dbb7}
+body[data-theme="aurora"]{--bg:#071b20;--surface:#102c30;--surface2:#1b3d40;--text:#e8f5f0;--muted:#a9c7c0;--accent:#75e0c0;--on:#09251f;--line:#b8fff01c;--purple:#c1a8ed;--sand:#e5c69d;--blue:#91c9ee;--red:#ff9b9b}
+body[data-theme="frost"]{color-scheme:light;--bg:#e8f1f8;--surface:#f7fbff;--surface2:#dce9f3;--text:#1c3041;--muted:#60778a;--accent:#397da9;--on:#fff;--line:#274e6818;--purple:#79659e;--sand:#947044;--blue:#356b9b;--red:#a63e52}
+body[data-theme="liquid"]{color-scheme:light;--bg:#e9edef;--surface:#f7fafb;--surface2:#dce4e8;--text:#26343a;--muted:#66777e;--accent:#3c8990;--on:#fff;--line:#ffffffa8;--purple:#786c9c;--sand:#98764d;--blue:#477eaa;--red:#a94949}
+body[data-theme="rose"]{color-scheme:light;--bg:#f1e8eb;--surface:#fff7f8;--surface2:#eadde2;--text:#392d35;--muted:#806e79;--accent:#b56e8d;--on:#fff;--line:#65405218;--purple:#866aab;--sand:#a37b56;--blue:#6689ad;--red:#ad4e59}
+body[data-theme="violet"]{--bg:#171321;--surface:#241d32;--surface2:#332944;--text:#f0eafa;--muted:#b9accb;--accent:#c2a2f4;--on:#251a35;--line:#e5d3ff18;--purple:#d2b5ff;--sand:#e7c79d;--blue:#a6c9ef;--red:#f09ca9}
+body[data-theme="emerald"]{--bg:#101d18;--surface:#1a2d24;--surface2:#263b30;--text:#e8f2e9;--muted:#adbfaf;--accent:#9bd1a5;--on:#14251a;--line:#d6ffe01b;--purple:#c6b1e6;--sand:#dfc49a;--blue:#a4c9df;--red:#f09b91}
 *{box-sizing:border-box}
 html{min-height:100%;color-scheme:dark}
 body{
@@ -328,6 +328,10 @@ header{margin-bottom:25px}
  border-bottom:1px solid var(--line);
 }
 .item:last-child{border-bottom:0}
+.plan-entry{display:grid;grid-template-columns:66px minmax(0,1fr) 20px;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.plan-entry:last-child{border-bottom:0}.plan-time{font-size:12px;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+.plan-entry button{padding:0;background:transparent;text-align:left;min-height:0}.plan-entry button strong,.plan-entry button small{display:block}
+.schedule-card{border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
 .item>div{min-width:0}
 .item label{display:flex;align-items:center;gap:12px}
 .item .check{color:var(--accent);font-size:21px}
@@ -1450,33 +1454,20 @@ function moduleCard(key,symbol,title,text,color){
 }
 
 function dailyPlan(){
- const a=articles[dayNumber()%articles.length];
- const l=nextLesson();
-
+ const a=articles[dayNumber()%articles.length],l=nextLesson();
  const plan=[
-  ["sport","Утренняя зарядка","sport"],
-  ["article",a.title,"development"],
-  ["english",lessons[l].title,"english"],
-  ["book","Прочитать главу книги","library"],
-  ["meditation","Спокойное завершение дня","sport"]
+  ["07:30","Утро","sport","Утренняя зарядка","sport","sport",""],
+  ["10:00","Фокус","article",a.title,"development","article",a.id],
+  ["13:00","Развитие","english",lessons[l].title,"english","lesson",String(l)],
+  ["18:00","Чтение","book","Прочитать главу книги","library","library",""],
+  ["21:00","Вечер","meditation","Спокойное завершение дня","sport","wellness",""]
  ];
-
- return plan.filter(x=>state.modules[x[2]]).map(([type,title])=>{
+ return plan.filter(x=>state.modules[x[4]]).map(([time,period,type,title,mod,dest,id])=>{
   const done=todayDone(type);
-  const dest={
-   sport:"sport",article:"article",english:"lesson",
-   book:"library",meditation:"wellness"
-  }[type];
-  const id=type==="article"?a.id:type==="english"?l:"";
-
-  return `<button class="item full ghost" style="text-align:left"
-  data-go="${dest}" data-id="${id}">
-  <div><strong>${esc(title)}</strong>
-  <p class="muted">${done?"Выполнено сегодня":"Начать занятие"}</p>
-  </div>
-  <span class="accent">${done?"✓":"→"}</span>
-  </button>`;
- }).join("");
+  return `<div class="plan-entry"><span class="plan-time">${time}</span>
+   <button data-go="${dest}" data-id="${id}"><strong>${esc(title)}</strong><small>${period} · ${done?"Выполнено":"Запланировано"}</small></button>
+   <span class="accent">${done?"✓":"○"}</span></div>`;
+ }).join("")||'<p class="muted">Включи хотя бы одно направление в настройках, чтобы составить план.</p>';
 }
 
 function home(){
@@ -1516,6 +1507,16 @@ function home(){
  ${track(finished/5*100)}
  </section>
 
+ <section class="card schedule-card stack">
+ <div class="between"><h2>План дня</h2><span class="pill">${esc(pretty())}</span></div>
+ <p class="muted">Занятия распределены от утра до вечера. Отмечай выполненное по мере прохождения.</p>
+ <div>${dailyPlan()}</div>
+ <div class="between"><h3>Личные задачи</h3><button data-act="add-task">＋ Добавить</button></div>
+ ${state.tasks.filter(t=>t.date===day()).map(t=>`
+ <div class="item"><label><input type="checkbox" data-task="${t.id}" ${t.done?"checked":""}><span>${esc(t.title)}</span></label>
+ <button class="ghost danger" data-act="delete-task" data-id="${t.id}">×</button></div>`).join("")||'<p class="muted">Личных задач пока нет.</p>'}
+ </section>
+
  <div class="layout">
  <div class="stack">
  <h2>Твои направления</h2>
@@ -1536,12 +1537,6 @@ function home(){
  "english","Aa","Английский",
  "Уроки, словарь, произношение и тестирование","blue"):""}
  </div>
-
- <section class="card stack">
- <div class="between"><h2>План на сегодня</h2>
- <span class="pill">${esc(pretty())}</span></div>
- <div>${dailyPlan()}</div>
- </section>
 
  <section class="card stack">
  <div class="between">
@@ -2572,7 +2567,13 @@ function settings(){
   ["graphite","Graphite Velvet"],
   ["light","Светлая"],
   ["sand","Мягкая бежевая"],
-  ["amoled","AMOLED Black"]
+  ["amoled","AMOLED Black"],
+   ["aurora","Aurora Glass — северное сияние"],
+   ["frost","Frosted Glass — ледяное стекло"],
+   ["liquid","Liquid Crystal — жидкий кристалл"],
+   ["rose","Rose Quartz — розовый кварц"],
+   ["violet","Midnight Violet — ночной фиолетовый"],
+   ["emerald","Emerald Velvet — изумрудный бархат"]
  ],state.theme)}
  </select></label>
 
@@ -2681,19 +2682,27 @@ function settings(){
 }
 
 function render(){
- theme();
- nav();
+ theme();nav();
+ const pages={home,development,article:articlePage,library,reader,sport:sportPage,session:sessionPage,wellness,english,lesson:lessonPage,test:testPage,progress,notes:notesPage,settings,news:newsPage};
+ const html=(pages[page]||home)(),root=$("#app");
+ if(document.startViewTransition&&root.innerHTML)document.startViewTransition(()=>{root.innerHTML=html});
+ else root.innerHTML=html;
+}
 
- const pages={
-  home,development,article:articlePage,
-  library,reader,sport:sportPage,
-  session:sessionPage,wellness,
-  english,lesson:lessonPage,test:testPage,
-  progress,notes:notesPage,settings,
-  news:newsPage
- };
-
- $("#app").innerHTML=(pages[page]||home)();
+function hydrateState(saved){
+ const base=defaults();
+ if(!saved||typeof saved!=="object")return base;
+ const next={...base,...saved};
+ next.profile={...base.profile,...(saved.profile&&typeof saved.profile==="object"?saved.profile:{})};
+ next.modules={...base.modules,...(saved.modules&&typeof saved.modules==="object"?saved.modules:{})};
+ for(const key of ["history","completed","notes","quotes","bookmarks","customBooks","mistakes","tasks"])next[key]=Array.isArray(saved[key])?saved[key]:base[key];
+ for(const key of ["positions","lessonScores","exams"])next[key]=saved[key]&&typeof saved[key]==="object"&&!Array.isArray(saved[key])?saved[key]:base[key];
+ if(!["graphite","light","sand","amoled","aurora","frost","liquid","rose","violet","emerald"].includes(next.theme))next.theme=base.theme;
+ if(!["ru","en"].includes(next.language))next.language=base.language;
+ if(!Number.isFinite(next.glass))next.glass=base.glass;
+ if(!Number.isFinite(next.blur))next.blur=base.blur;
+ if(!Number.isFinite(next.readerSize))next.readerSize=base.readerSize;
+ return next;
 }
 
 function download(content,name){
@@ -2721,7 +2730,7 @@ function validateBackup(raw){
  if(raw?.application!=="SELFAURA_DEVELOPMENT"||raw.version!==3)bad();
  const s=raw.data;
  if(!s||s.version!==3||typeof s.name!=="string"||s.name.length>60)bad();
- if(!["graphite","light","sand","amoled"].includes(s.theme))bad();
+ if(!["graphite","light","sand","amoled","aurora","frost","liquid","rose","violet","emerald"].includes(s.theme))bad();
  if(!["ru","en"].includes(s.language))bad();
 
  const lists=["history","completed","notes","quotes","bookmarks",
@@ -3387,8 +3396,8 @@ async function start(){
   const saved=await getRecord("main");
 
   if(saved){
-   state=saved.data;
-   revision=saved.revision;
+   state=hydrateState(saved.data);
+   revision=Number.isFinite(saved.revision)?saved.revision:0;
   }else{
    await writeState(state);
   }
