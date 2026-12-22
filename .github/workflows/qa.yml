@@ -1,0 +1,44 @@
+name: SELFAURA web quality tests
+
+on:
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-tests:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install test dependencies
+        run: npm install
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Wait for published Pages version
+        if: github.event_name == 'workflow_run'
+        run: |
+          for i in $(seq 1 24); do
+            if curl -fsS https://jilinane.github.io/SELFAURA/ | grep -q 'План дня'; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Published site did not update in time"
+          exit 1
+      - name: Run browser tests
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selfaura-playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
