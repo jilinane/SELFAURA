@@ -57,6 +57,7 @@ jobs:
           mkdir -p public
 
           cp index.html public/
+          base64 -d logo.jpg.b64 > public/logo.jpg
 
           if [ -d library ]; then
             cp -R library public/
