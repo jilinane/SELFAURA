@@ -68,6 +68,7 @@ test('active workout can leave timer, navigate app, return and finish', async ({
 test('diagnostic report can be downloaded from settings', async ({ page }) => {
   await page.goto('./', { waitUntil: 'networkidle' });
   await page.locator('[data-go="settings"]:visible').first().click();
+  await page.getByText('Резервные копии и перенос данных', { exact: true }).click();
   const download = page.waitForEvent('download');
   await page.locator('[data-act="diagnostics"]').click();
   const file = await download;
