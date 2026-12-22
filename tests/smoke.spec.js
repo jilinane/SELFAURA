@@ -53,6 +53,6 @@ test('manual workout completion is saved even when finished immediately', async 
   await page.locator('[data-go="progress"]:visible').first().click();
   await expect(page.getByRole('heading', { name: 'История занятий' })).toBeVisible();
   await expect(page.getByText('Всё тело дома', { exact: true })).toBeVisible();
-  const workoutMetric = page.locator('.card').filter({ hasText: 'Тренировок' }).locator('.metric');
+  const workoutMetric = page.locator('.grid3 .card').filter({ hasText: 'Тренировок' }).locator('.metric').first();
   await expect(workoutMetric).toHaveText('1');
 });
