@@ -1214,6 +1214,28 @@ let revision=0;
 let toastTimer;
 let lastReadTimer;
 let wallpaperURL="";
+const diagnostics=[];
+function diagnostic(type,message,details=""){
+ diagnostics.push({time:new Date().toISOString(),type:String(type),message:String(message).slice(0,1200),details:String(details).slice(0,2400)});
+ if(diagnostics.length>100)diagnostics.shift();
+}
+window.addEventListener("error",e=>diagnostic("error",e.message,e.filename+":"+e.lineno+":"+e.colno));
+window.addEventListener("unhandledrejection",e=>diagnostic("unhandledrejection",e.reason?.message||e.reason,e.reason?.stack||""));
+
+function exportDiagnostics(){
+ const report={
+  app:"SELFAURA",
+  generatedAt:new Date().toISOString(),
+  userAgent:navigator.userAgent,
+  platform:navigator.platform,
+  page,
+  session:session?{type:session.type,title:session.title,index:session.index,steps:session.steps?.length,paused:session.paused,remaining:session.remaining}:null,
+  storage:{indexedDB:!!window.indexedDB,localStorage:!!window.localStorage},
+  recentErrors:diagnostics
+ };
+ download(JSON.stringify(report,null,2),"SELFAURA-diagnostic-report.json");
+ toast("Технический отчёт сохранён. Его можно отправить для проверки.");
+}
 
 function toast(message){
  const el=$("#toast");
@@ -2654,6 +2676,7 @@ function settings(){
  <button class="primary" data-act="export">Скачать резервную копию</button>
  <button data-act="import">Восстановить данные</button>
  <button data-act="persistent">Запросить постоянное хранение</button>
+ <button data-act="diagnostics">Скачать технический отчёт об ошибках</button>
  <small>Копия не зашифрована. Не размещай её в открытом репозитории.
  Обои и файлы локальной нейросети в экспорт не входят.</small>
  </div>
@@ -3249,6 +3272,10 @@ document.addEventListener("click",e=>{
 
    case "export":
     await exportBackup();
+    break;
+
+   case "diagnostics":
+    exportDiagnostics();
     break;
 
    case "import":
