@@ -3180,7 +3180,7 @@ document.addEventListener("click",e=>{
 
    case "save-profile":{
     const name=$("#name").value.trim();
-    const language=$("#language").value;
+    const language="ru";
     await change(s=>{s.name=name;s.language=language});
     toast("Профиль сохранён");
     break;
