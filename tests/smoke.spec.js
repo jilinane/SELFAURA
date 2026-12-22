@@ -74,3 +74,20 @@ test('diagnostic report can be downloaded from settings', async ({ page }) => {
   const file = await download;
   expect(file.suggestedFilename()).toBe('SELFAURA-diagnostic-report.json');
 });
+
+test('recovery notice appears when previous interaction did not complete', async ({ page }) => {
+  await page.goto('./', { waitUntil: 'networkidle' });
+  await page.evaluate(() => {
+    localStorage.setItem('SELFAURA_DIAGNOSTICS_V1', JSON.stringify({
+      events: [],
+      pending: { label: 'Завершить занятие', at: Date.now() - 15000, page: 'session' },
+      savedAt: Date.now() - 15000
+    }));
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.getByText('В прошлый раз приложение могло перестать отвечать.')).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.locator('[data-act="diagnostics"]').first().click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('SELFAURA-diagnostic-report.json');
+});
