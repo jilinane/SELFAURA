@@ -31,3 +31,28 @@ test('all ten visual themes are selectable and persist', async ({ page }) => {
   await page.locator('[data-act="save-theme"]').click();
   await expect(page.locator('body')).toHaveAttribute('data-theme', 'aurora');
 });
+
+
+test('official logo is displayed and the English course is absent from the daily plan', async ({ page }) => {
+  await page.goto('./', { waitUntil: 'networkidle' });
+  const logo = page.locator('img.logo').first();
+  await expect(logo).toBeVisible();
+  await expect(logo).toHaveAttribute('src', 'logo.jpg');
+  await expect(page.getByRole('heading', { name: 'Английский язык' })).toHaveCount(0);
+  await expect(page.getByText('Первый урок английского', { exact: false })).toHaveCount(0);
+});
+
+test('manual workout completion is saved even when finished immediately', async ({ page }) => {
+  await page.goto('./', { waitUntil: 'networkidle' });
+  await page.locator('[data-go="sport"]:visible').first().click();
+  await page.locator('[data-act="workout"]:visible').first().click();
+  await expect(page.locator('[data-act="stop-session"]')).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('[data-act="stop-session"]').click();
+  await expect(page.getByText('Занятие завершено и добавлено в историю')).toBeVisible();
+  await page.locator('[data-go="progress"]:visible').first().click();
+  await expect(page.getByRole('heading', { name: 'История занятий' })).toBeVisible();
+  await expect(page.getByText('Всё тело дома', { exact: true })).toBeVisible();
+  const workoutMetric = page.locator('.card').filter({ hasText: 'Тренировок' }).locator('.metric');
+  await expect(workoutMetric).toHaveText('1');
+});
