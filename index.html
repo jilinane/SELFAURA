@@ -1483,14 +1483,7 @@ function home(){
 
  return `<div class="stack">
 
- <button class="newsline" data-go="news">
- <span class="newsindicator"></span>
- <strong>Новости</strong>
- <span id="headline" class="headline muted">
- ${esc(news.length?news[newsIndex%news.length].title:
- "IT · ИИ · Экономика · Россия")}
- </span><span>›</span>
- </button>
+ 
 
  <section class="card hero stack">
  <div>
@@ -1517,6 +1510,16 @@ function home(){
  <button class="ghost danger" data-act="delete-task" data-id="${t.id}">×</button></div>`).join("")||'<p class="muted">Личных задач пока нет.</p>'}
  </section>
 
+ <button class="newsline" data-go="news">
+ <span class="newsindicator"></span>
+ <strong>Новости</strong>
+ <span id="headline" class="headline muted">
+ ${esc(news.length?news[newsIndex%news.length].title:
+ "IT · ИИ · Экономика · Россия")}
+ </span><span>›</span>
+ </button>
+
+
  <div class="layout">
  <div class="stack">
  <h2>Твои направления</h2>
@@ -1538,20 +1541,7 @@ function home(){
  "Уроки, словарь, произношение и тестирование","blue"):""}
  </div>
 
- <section class="card stack">
- <div class="between">
- <h2>Личные задачи</h2>
- <button data-act="add-task">＋</button>
- </div>
- ${state.tasks.filter(t=>t.date===day()).map(t=>`
- <div class="item">
- <label><input type="checkbox" data-task="${t.id}"
- ${t.done?"checked":""}>
- <span>${esc(t.title)}</span></label>
- <button class="ghost danger" data-act="delete-task"
- data-id="${t.id}">×</button></div>`).join("")||
- '<p class="muted">Добавь собственную задачу на сегодня.</p>'}
- </section>
+ 
  </div>
 
  <div class="stack">
