@@ -89,7 +89,8 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish the only current release and clean old GitHub entries
+      - name: Publish the latest release and attempt repository cleanup
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
