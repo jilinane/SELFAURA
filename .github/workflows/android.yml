@@ -60,7 +60,7 @@ jobs:
           Path('/tmp/selfaura-check.js').write_text(scripts[-1], encoding='utf-8')
           PY
           node --check /tmp/selfaura-check.js
-          gradle --no-daemon assembleDebug
+          gradle --no-daemon testDebugUnitTest assembleDebug
       - name: Verify APK and upload artifact
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
