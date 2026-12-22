@@ -14,16 +14,16 @@ test('home opens without fatal JavaScript errors and shows the daily plan first'
 
 test('progress and settings navigation work', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
-  await page.locator('[data-go="progress"]').first().click();
+  await page.locator('[data-go="progress"]:visible').first().click();
   await expect(page.getByRole('heading', { name: 'Прогресс' })).toBeVisible();
 
-  await page.locator('[data-go="settings"]').first().click();
+  await page.locator('[data-go="settings"]:visible').first().click();
   await expect(page.getByRole('heading', { name: 'Настройки' })).toBeVisible();
 });
 
 test('all ten visual themes are selectable and persist', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
-  await page.locator('[data-go="settings"]').first().click();
+  await page.locator('[data-go="settings"]:visible').first().click();
   const themeSelect = page.locator('#theme');
   await expect(themeSelect.locator('option')).toHaveCount(10);
   await themeSelect.selectOption('aurora');
