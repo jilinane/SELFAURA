@@ -22,8 +22,8 @@
  --blue:#a1c3e5;
  --red:#ed9999;
  --radius:24px;
- --glass:94%;
- --blur:18px;
+ --glass:82%;
+ --blur:26px;
 }
 body[data-theme="light"]{
  color-scheme:light;
@@ -1164,8 +1164,8 @@ function defaults(){
   language:"ru",
   theme:"graphite",
   accent:"",
-  glass:94,
-  blur:18,
+  glass:82,
+  blur:26,
   profile:{
    age:25,height:175,weight:75,
    level:"easy",place:"home",goal:"Всё тело",
@@ -2577,7 +2577,7 @@ function settings(){
  <input type="checkbox" id="custom-accent" ${state.accent?"checked":""}>
  Использовать собственный цвет</label>
 
- <label>Плотность матовых поверхностей
+ <label>Прозрачность стеклянных поверхностей
  <input type="range" id="glass" min="60" max="100"
  value="${state.glass}"></label>
 
@@ -2689,8 +2689,9 @@ function hydrateState(saved){
  for(const key of ["positions","lessonScores","exams"])next[key]=saved[key]&&typeof saved[key]==="object"&&!Array.isArray(saved[key])?saved[key]:base[key];
  if(!["graphite","light","sand","amoled","aurora","frost","liquid","rose","violet","emerald"].includes(next.theme))next.theme=base.theme;
  if(!["ru","en"].includes(next.language))next.language=base.language;
- if(!Number.isFinite(next.glass))next.glass=base.glass;
- if(!Number.isFinite(next.blur))next.blur=base.blur;
+ if(!Number.isFinite(next.glass)||next.glass<60||next.glass>100)next.glass=base.glass;
+ if(!Number.isFinite(next.blur)||next.blur<0||next.blur>40)next.blur=base.blur;
+ if(next.glass===94&&next.blur===18){next.glass=base.glass;next.blur=base.blur;}
  if(!Number.isFinite(next.readerSize))next.readerSize=base.readerSize;
  return next;
 }
