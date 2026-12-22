@@ -2372,8 +2372,6 @@ function progress(){
  const count=t=>h.filter(x=>x.type===t).length;
  const minutes=h.reduce((s,x)=>s+x.minutes,0);
  const distance=h.reduce((s,x)=>s+(Number(x.km)||0),0);
- const scores=h.filter(x=>x.type==="english"&&Number.isFinite(x.score));
-
  const metrics=[
   ["Дней активности",new Set(h.map(x=>x.date)).size],
   ["Изучено статей",articles.filter(a=>completed(a.id)).length],
@@ -2382,9 +2380,6 @@ function progress(){
   ["Тренировок",count("sport")],
   ["Пройдено пешком",distance.toFixed(1)+" км"],
   ["Практик медитации",count("meditation")],
-  ["Учебных тестов",scores.length],
-  ["Средний результат",scores.length?
-  Math.round(scores.reduce((s,x)=>s+x.score,0)/scores.length)+"%":"—"],
   ["Время тренировок и прогулок",minutes+" мин"],
   ["Личных выводов",state.notes.length],
   ["Сохранённых цитат",state.quotes.length]
