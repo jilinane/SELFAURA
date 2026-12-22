@@ -1260,7 +1260,8 @@ document.addEventListener("visibilitychange",()=>{
 });
 setInterval(()=>{
  const now=Date.now();
- if(now-lastHeartbeat>8000&&pendingInteraction){
+ if(now-lastHeartbeat>8000&&pendingInteraction&&!pendingInteraction.freezeNoted){
+  pendingInteraction.freezeNoted=true;
   diagnostic("possible_ui_freeze","Обнаружена длительная пауза обработки интерфейса.",pendingInteraction.label+"; пауза "+Math.round((now-lastHeartbeat)/1000)+" сек.");
  }
  lastHeartbeat=now;
