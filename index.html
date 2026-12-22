@@ -1172,7 +1172,7 @@ function defaults(){
    duration:10
   },
   modules:{
-   development:true,library:true,sport:true,english:true
+   development:true,library:true,sport:true,english:false
   },
   history:[],
   completed:[],
@@ -1535,11 +1535,7 @@ function home(){
  ${state.modules.sport?moduleCard(
  "sport","♡","Спорт и здоровье",
  "Зарядки, тренировки, прогулки и медитации","accent"):""}
-
- ${state.modules.english?moduleCard(
- "english","Aa","Английский",
- "Уроки, словарь, произношение и тестирование","blue"):""}
- </div>
+</div>
 
  
  </div>
@@ -2138,15 +2134,10 @@ async function finishSession(){
  if(!s)return;
  stopSession();
 
- if(s.elapsed>=10){
-  await change(data=>record(
-   data,s.type,uid(),s.title,Math.round(s.elapsed/60),
-   {seconds:s.elapsed}
-  ),false);
- }
+ await change(data=>record(data,s.type,uid(),s.title,Math.round(s.elapsed/60),{seconds:s.elapsed,manuallyCompleted:true}),false);
  page=s.type==="sport"?"sport":"wellness";
  render();
- toast(s.elapsed>=10?"Результат сохранён":"Занятие завершено");
+ toast("Занятие завершено и добавлено в историю");
 }
 
 function wellness(){
@@ -2539,11 +2530,7 @@ function settings(){
  <label>Имя
  <input id="name" maxlength="60" value="${esc(state.name)}"
  placeholder="Как к тебе обращаться?"></label>
- <label>Язык основных разделов
- <select id="language">
- ${options([["ru","Русский"],["en","English"]],state.language)}
- </select></label>
- <small>Учебные материалы этой сборки доступны на русском языке.</small>
+ <small>Интерфейс приложения — на русском языке.</small>
  <button class="primary" data-act="save-profile">Сохранить профиль</button>
  </div>
  </details>
@@ -2632,7 +2619,6 @@ function settings(){
   development:"Саморазвитие",
   library:"Библиотека",
   sport:"Спорт",
-  english:"Английский язык"
  }).map(([k,v])=>`
  <label class="between"><span>${v}</span>
  <input type="checkbox" data-module="${k}"
@@ -2673,7 +2659,7 @@ function settings(){
 
 function render(){
  theme();nav();
- const pages={home,development,article:articlePage,library,reader,sport:sportPage,session:sessionPage,wellness,english,lesson:lessonPage,test:testPage,progress,notes:notesPage,settings,news:newsPage};
+ const pages={home,development,article:articlePage,library,reader,sport:sportPage,session:sessionPage,wellness,progress,notes:notesPage,settings,news:newsPage};
  const html=(pages[page]||home)(),root=$("#app");
  if(document.startViewTransition&&root.innerHTML)document.startViewTransition(()=>{root.innerHTML=html});
  else root.innerHTML=html;
@@ -2688,7 +2674,8 @@ function hydrateState(saved){
  for(const key of ["history","completed","notes","quotes","bookmarks","customBooks","mistakes","tasks"])next[key]=Array.isArray(saved[key])?saved[key]:base[key];
  for(const key of ["positions","lessonScores","exams"])next[key]=saved[key]&&typeof saved[key]==="object"&&!Array.isArray(saved[key])?saved[key]:base[key];
  if(!["graphite","light","sand","amoled","aurora","frost","liquid","rose","violet","emerald"].includes(next.theme))next.theme=base.theme;
- if(!["ru","en"].includes(next.language))next.language=base.language;
+ next.language="ru";
+  next.modules.english=false;
  if(!Number.isFinite(next.glass)||next.glass<60||next.glass>100)next.glass=base.glass;
  if(!Number.isFinite(next.blur)||next.blur<0||next.blur>40)next.blur=base.blur;
  if(next.glass===94&&next.blur===18){next.glass=base.glass;next.blur=base.blur;}
