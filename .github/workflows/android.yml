@@ -122,12 +122,6 @@ jobs:
             gh api -X DELETE "/repos/$REPO/git/refs/heads/$branch" || true
           done
 
-          (gh api --paginate "/repos/$REPO/deployments?per_page=100" --jq '.[] | [.id,.environment] | @tsv' || true) |
-          awk -F '\t' '!seen[$2]++ {print $1}' > /tmp/keep-deployments.txt
-          gh api --paginate "/repos/$REPO/deployments?per_page=100" --jq '.[] | [.id,.environment] | @tsv' |
-          while IFS=$'\t' read -r deployment_id environment; do
-            [ -n "$deployment_id" ] || continue
-            if ! grep -qx "$deployment_id" /tmp/keep-deployments.txt; then
-              gh api -X DELETE "/repos/$REPO/deployments/$deployment_id" || true
-            fi
-          done
+          # Deployment history is left untouched because this GitHub App
+          # installation does not expose the deployment collection API.
+
