@@ -1,6 +1,15 @@
 name: Deploy SELFAURA
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'logo.jpg.b64'
+      - 'library/**'
+      - 'news.json'
+      - '.github/workflows/pages.yml'
+
   workflow_run:
     workflows:
       - SELFAURA News
@@ -57,6 +66,7 @@ jobs:
           mkdir -p public
 
           cp index.html public/
+          base64 -d logo.jpg.b64 > public/logo.jpg
           base64 -d logo.jpg.b64 > public/logo.jpg
 
           if [ -d library ]; then
