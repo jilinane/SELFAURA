@@ -15,7 +15,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  deployments: write
 
 concurrency:
   group: selfaura-android-build
@@ -72,3 +73,48 @@ jobs:
           path: SELFAURA.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish the only current release and clean old GitHub entries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+          TAG: android-v1.0.${{ github.run_number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" SELFAURA.apk \
+            --target "$GITHUB_SHA" \
+            --title "SELFAURA Android $VERSION_NAME" \
+            --notes "Актуальная проверенная офлайн-сборка SELFAURA. Код: $GITHUB_SHA"
+
+          KEEP_ID="$(gh api "/repos/$REPO/releases/tags/$TAG" --jq '.id')"
+
+          gh api --paginate "/repos/$REPO/releases?per_page=100" --jq '.[] | [.id,.tag_name] | @tsv' |
+          while IFS=$'\t' read -r release_id release_tag; do
+            [ -n "$release_id" ] || continue
+            if [ "$release_id" != "$KEEP_ID" ]; then
+              gh api -X DELETE "/repos/$REPO/releases/$release_id"
+            fi
+          done
+
+          gh api --paginate "/repos/$REPO/git/matching-refs/tags/" --jq '.[].ref' |
+          while read -r ref; do
+            [ "$ref" = "refs/tags/$TAG" ] && continue
+            short_ref="${ref#refs/tags/}"
+            gh api -X DELETE "/repos/$REPO/git/refs/tags/$short_ref" || true
+          done
+
+          for branch in "backup/pre-cleanup-2026-12-22" "rebuild/clean-base"; do
+            gh api -X DELETE "/repos/$REPO/git/refs/heads/$branch" || true
+          done
+
+          gh api --paginate "/repos/$REPO/deployments?per_page=100" --jq '.[] | [.id,.environment] | @tsv' |
+          awk -F '\t' '!seen[$2]++ {print $1}' > /tmp/keep-deployments.txt
+          gh api --paginate "/repos/$REPO/deployments?per_page=100" --jq '.[] | [.id,.environment] | @tsv' |
+          while IFS=$'\t' read -r deployment_id environment; do
+            [ -n "$deployment_id" ] || continue
+            if ! grep -qx "$deployment_id" /tmp/keep-deployments.txt; then
+              gh api -X DELETE "/repos/$REPO/deployments/$deployment_id" || true
+            fi
+          done
