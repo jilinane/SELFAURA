@@ -42,10 +42,18 @@ test('official logo is displayed and the English course is absent from the daily
   await expect(page.getByText('Первый урок английского', { exact: false })).toHaveCount(0);
 });
 
-test('manual workout completion is saved even when finished immediately', async ({ page }) => {
+test('active workout can leave timer, navigate app, return and finish', async ({ page }) => {
   await page.goto('./', { waitUntil: 'networkidle' });
   await page.locator('[data-go="sport"]:visible').first().click();
   await page.locator('[data-act="workout"]:visible').first().click();
+  await expect(page.locator('[data-act="stop-session"]')).toBeVisible();
+
+  await page.locator('[data-act="pause"]').click();
+  await page.locator('[data-go="progress"]:visible').first().click();
+  await expect(page.getByRole('heading', { name: 'Прогресс' })).toBeVisible();
+  await expect(page.locator('[data-go="session"]:visible')).toContainText('Вернуться к занятию');
+
+  await page.locator('[data-go="session"]:visible').click();
   await expect(page.locator('[data-act="stop-session"]')).toBeVisible();
   page.once('dialog', dialog => dialog.accept());
   await page.locator('[data-act="stop-session"]').click();
@@ -55,4 +63,13 @@ test('manual workout completion is saved even when finished immediately', async 
   await expect(page.getByText('Всё тело дома', { exact: true })).toBeVisible();
   const workoutMetric = page.locator('.grid3 .card').filter({ hasText: 'Тренировок' }).locator('.metric').first();
   await expect(workoutMetric).toHaveText('1');
+});
+
+test('diagnostic report can be downloaded from settings', async ({ page }) => {
+  await page.goto('./', { waitUntil: 'networkidle' });
+  await page.locator('[data-go="settings"]:visible').first().click();
+  const download = page.waitForEvent('download');
+  await page.locator('[data-act="diagnostics"]').click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('SELFAURA-diagnostic-report.json');
 });
