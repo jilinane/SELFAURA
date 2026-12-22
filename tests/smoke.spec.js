@@ -24,6 +24,7 @@ test('progress and settings navigation work', async ({ page }) => {
 test('all ten visual themes are selectable and persist', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.locator('[data-go="settings"]:visible').first().click();
+  await page.getByText('Внешний вид и оформление', { exact: true }).click();
   const themeSelect = page.locator('#theme');
   await expect(themeSelect.locator('option')).toHaveCount(10);
   await themeSelect.selectOption('aurora');
